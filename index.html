@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITZFIZZ — Scroll Hero Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #080808;
+      --accent: #e8ff3e;
+      --text: #f0ece4;
+      --muted: #555;
+      --surface: #111;
+    }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Noise texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.3;
+    }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+    /* ── Hero Section ── */
+    #hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Grid background */
+    #hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,255,62,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,62,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    /* Glow */
+    .glow-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 45% at 50% 65%, rgba(232,255,62,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 64px;
+    }
+
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 40px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .nav-links a:hover { opacity: 0.5; }
+
+    .nav-cta {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 8px 20px;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-cta:hover { background: var(--accent); color: var(--bg); }
+
+    /* ── Headline ── */
+    .headline-wrap {
+      position: absolute;
+      left: 64px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+
+    .headline {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3.5rem, 8vw, 8.5rem);
+      letter-spacing: 0.22em;
+      line-height: 1;
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 0.15em;
+      perspective: 600px;
+    }
+
+    .headline-letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(60px) rotateX(-45deg);
+    }
+
+    .headline-space { width: 0.4em; display: inline-block; }
+
+    .tagline {
+      margin-top: 12px;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── Car ── */
+    #car-wrap {
+      position: absolute;
+      bottom: 14%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: clamp(280px, 52vw, 680px);
+      opacity: 0;
+      z-index: 10;
+    }
+
+    #car-wrap svg {
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Stats ── */
+    .stats-row {
+      position: absolute;
+      bottom: 52px;
+      left: 64px;
+      right: 64px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 48px;
+    }
+
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .stat-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 4.5vw, 4rem);
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .stat-line {
+      height: 1px;
+      width: 100%;
+      background: var(--muted);
+      transform-origin: left;
+      transform: scaleX(0);
+      margin: 2px 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      max-width: 150px;
+    }
+
+    /* ── Scroll indicator ── */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 24px;
+      right: 64px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+    }
+
+    .scroll-indicator span {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .scroll-mouse {
+      width: 18px;
+      height: 28px;
+      border: 1px solid var(--muted);
+      border-radius: 9px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+
+    .scroll-dot {
+      width: 3px;
+      height: 7px;
+      background: var(--accent);
+      border-radius: 2px;
+      margin-top: 5px;
+    }
+
+    /* ── Vertical year tag ── */
+    .year-tag {
+      position: absolute;
+      top: 50%;
+      right: 64px;
+      transform: translateY(-50%) rotate(90deg);
+      font-size: 0.55rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+      z-index: 10;
+      white-space: nowrap;
+      transform-origin: center;
+    }
+
+    /* ── Initial overlay ── */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    /* ── Filler section ── */
+    #filler {
+      height: 200vh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #filler p {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── Horizontal divider accent ── */
+    .h-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(232,255,62,0.15), transparent);
+    }
+
+    @media (max-width: 768px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      .headline-wrap { left: 24px; }
+      .headline { font-size: clamp(3rem, 10vw, 6rem); }
+      .stats-row { left: 24px; right: 24px; gap: 28px; }
+      .scroll-indicator { right: 24px; }
+      .year-tag { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Initial black overlay -->
+<div id="overlay"></div>
+
+<!-- ══ HERO SECTION ════════════════════════════════════════════════════════════ -->
+<section id="hero">
+
+  <div class="glow-bg"></div>
+  <div class="h-line" style="bottom: 80px;"></div>
+
+  <!-- Nav -->
+  <nav>
+    <div class="nav-logo">ITZFIZZ</div>
+    <ul class="nav-links">
+      <li><a href="#">Products</a></li>
+      <li><a href="#">Solutions</a></li>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <button class="nav-cta">Get Started</button>
+  </nav>
+
+  <!-- Headline -->
+  <div class="headline-wrap">
+    <div class="headline" id="headline"></div>
+    <p class="tagline">Next-gen delivery intelligence</p>
+  </div>
+
+  <!-- Car SVG -->
+  <div id="car-wrap">
+    <svg viewBox="0 0 440 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Main body -->
+      <ellipse cx="220" cy="100" rx="185" ry="57" fill="#161616" stroke="#222" stroke-width="1"/>
+
+      <!-- Cabin -->
+      <ellipse cx="220" cy="98" rx="98" ry="40" fill="#0e0e0e" stroke="#2a2a2a" stroke-width="1"/>
+
+      <!-- Windshield -->
+      <path d="M157 88 Q220 68 283 88 Q274 106 220 108 Q166 106 157 88Z" fill="#0a0a0a" stroke="#e8ff3e" stroke-width="0.6" opacity="0.55"/>
+
+      <!-- Rear window -->
+      <path d="M168 108 Q220 110 272 108 Q266 122 220 124 Q174 122 168 108Z" fill="#0a0a0a" stroke="#2a2a2a" stroke-width="0.5" opacity="0.4"/>
+
+      <!-- Hood centerline -->
+      <path d="M35 100 Q90 87 157 88" stroke="#e8ff3e" stroke-width="0.8" opacity="0.45"/>
+      <!-- Trunk centerline -->
+      <path d="M405 100 Q350 87 283 88" stroke="#e8ff3e" stroke-width="0.8" opacity="0.45"/>
+
+      <!-- Hood scoop / crease lines -->
+      <path d="M70 80 Q145 72 220 73 Q295 72 370 80" stroke="#252525" stroke-width="0.7"/>
+      <path d="M70 120 Q145 128 220 127 Q295 128 370 120" stroke="#252525" stroke-width="0.7"/>
+
+      <!-- Left front wheel arch + wheel -->
+      <ellipse cx="125" cy="60" rx="30" ry="17" fill="#0a0a0a" stroke="#2e2e2e" stroke-width="1.5"/>
+      <ellipse cx="125" cy="60" rx="18" ry="10" fill="#161616" stroke="#e8ff3e" stroke-width="0.5" opacity="0.6"/>
+      <line x1="110" y1="60" x2="140" y2="60" stroke="#1e1e1e" stroke-width="0.5"/>
+      <line x1="125" y1="50" x2="125" y2="70" stroke="#1e1e1e" stroke-width="0.5"/>
+
+      <!-- Right front wheel -->
+      <ellipse cx="125" cy="140" rx="30" ry="17" fill="#0a0a0a" stroke="#2e2e2e" stroke-width="1.5"/>
+      <ellipse cx="125" cy="140" rx="18" ry="10" fill="#161616" stroke="#e8ff3e" stroke-width="0.5" opacity="0.6"/>
+      <line x1="110" y1="140" x2="140" y2="140" stroke="#1e1e1e" stroke-width="0.5"/>
+      <line x1="125" y1="130" x2="125" y2="150" stroke="#1e1e1e" stroke-width="0.5"/>
+
+      <!-- Left rear wheel -->
+      <ellipse cx="315" cy="60" rx="30" ry="17" fill="#0a0a0a" stroke="#2e2e2e" stroke-width="1.5"/>
+      <ellipse cx="315" cy="60" rx="18" ry="10" fill="#161616" stroke="#e8ff3e" stroke-width="0.5" opacity="0.6"/>
+      <line x1="300" y1="60" x2="330" y2="60" stroke="#1e1e1e" stroke-width="0.5"/>
+      <line x1="315" y1="50" x2="315" y2="70" stroke="#1e1e1e" stroke-width="0.5"/>
+
+      <!-- Right rear wheel -->
+      <ellipse cx="315" cy="140" rx="30" ry="17" fill="#0a0a0a" stroke="#2e2e2e" stroke-width="1.5"/>
+      <ellipse cx="315" cy="140" rx="18" ry="10" fill="#161616" stroke="#e8ff3e" stroke-width="0.5" opacity="0.6"/>
+      <line x1="300" y1="140" x2="330" y2="140" stroke="#1e1e1e" stroke-width="0.5"/>
+      <line x1="315" y1="130" x2="315" y2="150" stroke="#1e1e1e" stroke-width="0.5"/>
+
+      <!-- Headlights (left side = front) -->
+      <path d="M33 87 Q48 90 48 100 Q48 110 33 113" stroke="#e8ff3e" stroke-width="2" opacity="0.9" stroke-linecap="round"/>
+      <!-- DRL -->
+      <path d="M34 92 Q44 94 44 100 Q44 106 34 108" stroke="#e8ff3e" stroke-width="0.8" opacity="0.4"/>
+
+      <!-- Tail lights (right side = rear) -->
+      <path d="M407 87 Q392 90 392 100 Q392 110 407 113" stroke="#ff3838" stroke-width="2" opacity="0.85" stroke-linecap="round"/>
+      <path d="M406 92 Q396 94 396 100 Q396 106 406 108" stroke="#ff3838" stroke-width="0.8" opacity="0.4"/>
+
+      <!-- Front bumper intake -->
+      <path d="M30 95 L40 100 L30 105" fill="none" stroke="#e8ff3e" stroke-width="0.8" opacity="0.6"/>
+
+      <!-- Rear diffuser -->
+      <path d="M410 90 L420 95 L420 105 L410 110" fill="none" stroke="#ff3838" stroke-width="0.8" opacity="0.5"/>
+
+      <!-- Center body line -->
+      <line x1="35" y1="100" x2="405" y2="100" stroke="#1c1c1c" stroke-width="0.5"/>
+
+      <!-- Mirror bumps (left) -->
+      <ellipse cx="168" cy="53" rx="10" ry="5" fill="#141414" stroke="#2a2a2a" stroke-width="0.8"/>
+      <ellipse cx="168" cy="147" rx="10" ry="5" fill="#141414" stroke="#2a2a2a" stroke-width="0.8"/>
+
+      <!-- Accent stripe along body -->
+      <path d="M100 72 Q220 68 340 72" stroke="rgba(232,255,62,0.08)" stroke-width="1"/>
+      <path d="M100 128 Q220 132 340 128" stroke="rgba(232,255,62,0.08)" stroke-width="1"/>
+    </svg>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="stats">
+    <div class="stat-card">
+      <span class="stat-value">58%</span>
+      <div class="stat-line"></div>
+      <p class="stat-label">Increase in pick-up point use</p>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">23%</span>
+      <div class="stat-line"></div>
+      <p class="stat-label">Decreased customer phone calls</p>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">27%</span>
+      <div class="stat-line"></div>
+      <p class="stat-label">Growth in repeat orders</p>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">40%</span>
+      <div class="stat-line"></div>
+      <p class="stat-label">Faster delivery dispatch</p>
+    </div>
+  </div>
+
+  <!-- Scroll indicator -->
+  <div class="scroll-indicator" id="scrollIndicator">
+    <span>Scroll</span>
+    <div class="scroll-mouse">
+      <div class="scroll-dot" id="scrollDot"></div>
+    </div>
+  </div>
+
+  <!-- Year tag -->
+  <div class="year-tag">© 2024 ITZFIZZ Technologies</div>
+
+</section>
+
+<!-- Filler to allow scrolling -->
+<div id="filler">
+  <p>Continue scrolling</p>
+</div>
+
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ── Build headline letters ──────────────────────────────────────────────────
+  const text = 'WELCOME ITZFIZZ';
+  const headlineEl = document.getElementById('headline');
+  text.split('').forEach(char => {
+    if (char === ' ') {
+      const sp = document.createElement('span');
+      sp.className = 'headline-space headline-letter';
+      headlineEl.appendChild(sp);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'headline-letter';
+      span.textContent = char;
+      headlineEl.appendChild(span);
+    }
+  });
+
+  // ── Entry animation ─────────────────────────────────────────────────────────
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+  // Fade overlay
+  tl.to('#overlay', {
+    opacity: 0,
+    duration: 0.5,
+    ease: 'power2.inOut',
+    onComplete: () => document.getElementById('overlay').style.display = 'none',
+  });
+
+  // Stagger headline letters
+  tl.to('.headline-letter', {
+    opacity: 1,
+    y: 0,
+    rotateX: 0,
+    duration: 0.65,
+    stagger: { each: 0.04 },
+    ease: 'back.out(1.3)',
+  }, '-=0.2');
+
+  // Car drives in from left
+  tl.fromTo('#car-wrap', {
+    x: '-130%',
+    opacity: 0,
+    rotate: -6,
+  }, {
+    x: '-50%', // centered (translateX -50% is baseline)
+    opacity: 1,
+    rotate: 0,
+    duration: 1.1,
+    ease: 'power4.out',
+  }, '-=0.5');
+
+  // Stats rise in
+  tl.to('.stat-card', {
+    opacity: 1,
+    y: 0,
+    duration: 0.5,
+    stagger: 0.1,
+    ease: 'power2.out',
+  }, '-=0.6');
+
+  // Stat lines draw
+  tl.to('.stat-line', {
+    scaleX: 1,
+    duration: 0.55,
+    stagger: 0.1,
+    ease: 'power2.out',
+  }, '-=0.55');
+
+  // Scroll indicator
+  tl.to('#scrollIndicator', {
+    opacity: 1,
+    y: 0,
+    duration: 0.45,
+  }, '-=0.2');
+
+  // Scroll dot bounce
+  gsap.to('#scrollDot', {
+    y: 8,
+    duration: 1.2,
+    repeat: -1,
+    yoyo: true,
+    ease: 'sine.inOut',
+    delay: 2.2,
+  });
+
+  // Car idle float
+  gsap.to('#car-wrap', {
+    y: -7,
+    duration: 2.6,
+    repeat: -1,
+    yoyo: true,
+    ease: 'sine.inOut',
+    delay: 1.8,
+  });
+
+  // ── Scroll-driven animation ─────────────────────────────────────────────────
+  const hero = document.getElementById('hero');
+  const headlineWrap = document.querySelector('.headline-wrap');
+  const statsRow = document.getElementById('stats');
+  const carWrap = document.getElementById('car-wrap');
+
+  ScrollTrigger.create({
+    trigger: hero,
+    start: 'top top',
+    end: 'bottom top',
+    scrub: 1.4,
+    onUpdate(self) {
+      const p = self.progress;
+
+      // Car: slide off to the right, tilt slightly, shrink
+      gsap.set(carWrap, {
+        x: `calc(-50% + ${p * 110}vw)`,
+        rotate: p * 9,
+        scale: 1 - p * 0.14,
+      });
+
+      // Headline: parallax upward + fade out
+      gsap.set(headlineWrap, {
+        y: p * -90,
+        opacity: Math.max(0, 1 - p * 1.9),
+      });
+
+      // Stats: parallax + fade
+      gsap.set(statsRow, {
+        y: p * -55,
+        opacity: Math.max(0, 1 - p * 2.2),
+      });
+    },
+  });
+</script>
+</body>
+</html>
